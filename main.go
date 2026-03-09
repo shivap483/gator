@@ -451,10 +451,10 @@ func scrapeFeeds(s *State) error {
 func browseHandler(s *State, cmd Command) error {
 	fmt.Println("Running browse command...")
 	currentUser := s.Cfg.CurrentUserName
-	limit := 2
+	limit := int32(2)
 	if len(cmd.Args) > 0 {
 		if parsed, err := strconv.Atoi(cmd.Args[0]); err == nil {
-			limit = parsed
+			limit = int32(parsed)
 		}
 	}
 	if currentUser == "" {
@@ -464,10 +464,20 @@ func browseHandler(s *State, cmd Command) error {
 	if err != nil {
 		return fmt.Errorf("error fetching current user: %v", err)
 	}
+	offset, err := s.Db.GetPostsForUserCount(context.Background(), user.ID)
+	if err != nil {
+		fmt.Printf("Error fetching post count for user %s: %v\n", currentUser, err)
+		return err
+	}
+	fmt.Printf("Total posts available: %d\n", offset)
+	if offset == 0 {
+		fmt.Println("No posts available to browse.")
+		return nil
+	}
 	posts, err := s.Db.GetPostsForUser(context.Background(), database.GetPostsForUserParams{
 		UserID: user.ID,
 		Limit:  int32(limit),
-		Offset: 0,
+		Offset: int32(offset - limit),
 	})
 	if err != nil {
 		fmt.Printf("Error fetching posts for user %s: %v\n", currentUser, err)

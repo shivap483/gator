@@ -110,3 +110,18 @@ func (q *Queries) GetPostsForUser(ctx context.Context, arg GetPostsForUserParams
 	}
 	return items, nil
 }
+
+const getPostsForUserCount = `-- name: GetPostsForUserCount :one
+SELECT COUNT(*)
+FROM posts p
+JOIN feeds f ON p.feed_id = f.id
+JOIN feed_follows ff ON f.id = ff.feed_id
+WHERE ff.user_id = $1
+`
+
+func (q *Queries) GetPostsForUserCount(ctx context.Context, userID uuid.UUID) (int32, error) {
+	row := q.db.QueryRowContext(ctx, getPostsForUserCount, userID)
+	var count int32
+	err := row.Scan(&count)
+	return count, err
+}
